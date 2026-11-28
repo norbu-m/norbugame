@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="bo">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>གསལ་བྱེད་ནོར་བུ་མཉམ་སྒྲིག</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tibetan:wght@500;700;800&family=Noto+Serif+Tibetan:wght@600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Serif Tibetan', 'Noto Sans Tibetan', 'Jomolhari', 'Kailasa', sans-serif;
+            background: radial-gradient(circle at 50% 15%, #3b1d54 0%, #1c1942 42%, #0e1329 100%);
+            min-height: 100vh;
+            margin: 0;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* Cute Traditional Tibetan Art Backdrop */
+        #backdrop {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes floatCloud {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(18px); }
+        }
+
+        .tibetan-cloud {
+            animation: floatCloud 12s ease-in-out infinite;
+        }
+        .tibetan-cloud-slow {
+            animation: floatCloud 16s ease-in-out infinite reverse;
+        }
+
+        /* Clean Glassmorphic Card with Subtle Tibetan Gold Border */
+        .game-shell {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 490px;
+            background: rgba(18, 22, 46, 0.76);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(253, 224, 71, 0.35);
+            border-radius: 32px;
+            padding: 16px;
+            box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55), inset 0 0 24px rgba(250, 204, 21, 0.06);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            color: #f8fafc;
+            font-weight: 700;
+            border-radius: 9999px;
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        .mode-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            color: #e2e8f0;
+            font-weight: 700;
+            border-radius: 9999px;
+            transition: all 0.18s ease;
+        }
+
+        .mode-btn.active {
+            background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+            border-color: #fef08a;
+            color: #1e1b4b;
+            box-shadow: 0 4px 14px rgba(234, 179, 8, 0.35);
+        }
+
+        /* Square 1:1 Board Container so every sphere/circle is perfectly round (ཟླུམ་པོ) */
+        #board-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: rgba(9, 13, 28, 0.72);
+            border: 1.5px solid rgba(255, 255, 255, 0.14);
+            border-radius: 28px;
+            padding: 10px;
+            box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.6);
+            touch-action: none;
+        }
+
+        #grid-cells {
+            width: 100%;
+            height: 100%;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            grid-template-rows: repeat(7, 1fr);
+            gap: 6px;
+        }
+
+        .cell-slot {
+            width: 100%;
+            height: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 9999px;
+            background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.07) 0%, rgba(15, 23, 42, 0.55) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45);
+        }
+
+        #tiles-stage {
+            position: absolute;
+            inset: 10px;
+            pointer-events: none;
+        }
+
+        /* Large, Clean Glossy Circular Glass Marble Gems (བཟོ་དབྱིབས་ཟླུམ་པོའི་ཤེལ་རིལ།) */
+        .gem {
+            position: absolute;
+            width: calc((100% - 36px) / 7);
+            height: calc((100% - 36px) / 7);
+            aspect-ratio: 1 / 1;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            pointer-events: auto;
+            border: 1.5px solid rgba(255, 255, 255, 0.55);
+            transition:
+                transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                left 0.23s cubic-bezier(0.22, 1, 0.36, 1),
+                top 0.27s cubic-bezier(0.22, 1.15, 0.36, 1),
+                opacity 0.18s ease;
+            will-change: transform, left, top;
+            z-index: 2;
+            overflow: hidden;
+        }
+
+        /* Glass marble top glossy highlight */
+        .gem::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 18%;
+            width: 64%;
+            height: 36%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.22) 60%, rgba(255, 255, 255, 0) 100%);
+            border-radius: 50%;
+            transform: rotate(-10deg);
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* Glass marble bottom inner caustic refraction glow */
+        .gem::after {
+            content: '';
+            position: absolute;
+            bottom: 7%;
+            left: 22%;
+            width: 56%;
+            height: 22%;
+            background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0) 80%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .gem-char {
+            font-family: 'Noto Serif Tibetan', 'Noto Sans Tibetan', 'Jomolhari', 'Kailasa', sans-serif;
+            font-size: clamp(1.05rem, 3.8vw, 1.45rem);
+            font-weight: 800;
+            line-height: 1.2;
+            padding: 2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.78), 0 0 2px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        /* 5 Distinct, Translucent Glass Marble Colors for Tibetan Consonant Genders */
+        /* 0: Ruby Glass Marble - ཕོ་ཡིག་ལྔ། (ཀ ཅ ཏ པ ཙ) */
+        .gem-type-0 {
+            background: radial-gradient(circle at 32% 28%, #fda4af 0%, #fb7185 24%, #e11d48 64%, #881337 100%);
+            box-shadow:
+                inset 0 -5px 9px rgba(76, 5, 25, 0.7),
+                inset 0 3px 6px rgba(255, 255, 255, 0.75),
+                0 4px 10px rgba(225, 29, 72, 0.45);
+        }
+        /* 1: Sapphire Glass Marble - མོ་ཡིག་བརྒྱད། (ག ཇ ད བ ཛ ཝ ཞ ཟ) */
+        .gem-type-1 {
+            background: radial-gradient(circle at 32% 28%, #bae6fd 0%, #38bdf8 26%, #0284c7 64%, #0c4a6e 100%);
+            box-shadow:
+                inset 0 -5px 9px rgba(12, 74, 110, 0.7),
+                inset 0 3px 6px rgba(255, 255, 255, 0.75),
+                0 4px 10px rgba(2, 132, 199, 0.45);
+        }
+        /* 2: Emerald Glass Marble - ཤིན་ཏུ་མོ་བཞི། (ང ཉ ན མ) */
+        .gem-type-2 {
+            background: radial-gradient(circle at 32% 28%, #bbf7d0 0%, #4ade80 26%, #16a34a 64%, #14532d 100%);
+            box-shadow:
+                inset 0 -5px 9px rgba(5, 46, 22, 0.7),
+                inset 0 3px 6px rgba(255, 255, 255, 0.75),
+                0 4px 10px rgba(22, 163, 74, 0.45);
+        }
+        /* 3: Amber Gold Glass Marble - མ་ནིང་ལྔ། (ཁ ཆ ཐ ཕ ཚ) */
+        .gem-type-3 {
+            background: radial-gradient(circle at 32% 28%, #fef9c3 0%, #fde047 26%, #eab308 64%, #854d0e 100%);
+            box-shadow:
+                inset 0 -5px 9px rgba(66, 32, 6, 0.68),
+                inset 0 3px 6px rgba(255, 255, 255, 0.85),
+                0 4px 10px rgba(234, 179, 8, 0.45);
+        }
+        /* 4: Amethyst Glass Marble - མོ་གཤམ་དང་མཚན་མེད་བརྒྱད། (འ ཡ ར ལ ཤ ས ཧ ཨ) */
+        .gem-type-4 {
+            background: radial-gradient(circle at 32% 28%, #f3e8ff 0%, #d8b4fe 26%, #9333ea 64%, #4c1d95 100%);
+            box-shadow:
+                inset 0 -5px 9px rgba(59, 7, 100, 0.72),
+                inset 0 3px 6px rgba(255, 255, 255, 0.75),
+                0 4px 10px rgba(147, 51, 234, 0.45);
+        }
+
+        /* Selected State */
+        .gem.selected {
+            transform: scale(1.12) translateY(-2px);
+            z-index: 10;
+            box-shadow: 0 0 0 3px #fef08a, 0 0 22px rgba(250, 204, 21, 0.9) !important;
+        }
+
+        /* Hint Pulse */
+        .gem.hint {
+            animation: gentlePulse 0.95s ease-in-out infinite;
+            z-index: 9;
+        }
+
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 2px #fde047; }
+            50% { transform: scale(1.08); box-shadow: 0 0 0 3px #ffffff, 0 0 18px rgba(253, 224, 71, 0.9); }
+        }
+
+        /* Match-4 Glowing Line-Clear Glass Marble (ཕྲེང་གཙང་སེལ་ནོར་བུའི་མཚོན་རྟགས་དམིགས་གསལ།) */
+        .gem.power-line {
+            border: 2.5px solid #fef08a !important;
+            box-shadow:
+                0 0 0 2px rgba(250, 204, 21, 0.75),
+                0 0 18px rgba(253, 224, 71, 0.95),
+                inset 0 0 12px rgba(255, 255, 255, 0.85) !important;
+            animation: lineGemPulse 1.5s ease-in-out infinite;
+        }
+        .gem.power-line .line-badge {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px;
+            font-size: 0.72rem;
+            font-weight: 900;
+            color: #fef08a;
+            text-shadow: 0 0 6px #000000, 0 0 10px #f59e0b;
+            pointer-events: none;
+            z-index: 3;
+        }
+        .gem.power-line .line-beam {
+            position: absolute;
+            left: 6%;
+            right: 6%;
+            top: 50%;
+            height: 3px;
+            transform: translateY(-50%);
+            background: linear-gradient(90deg, transparent, #fef08a, #ffffff, #fef08a, transparent);
+            box-shadow: 0 0 8px #fef08a;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        @keyframes lineGemPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Match-5 Rainbow 'ཨོཾ' Color-Bomb Glass Marble (མཚོན་མདོག་གཅིག་པ་ཀུན་འཇོམས་ཀྱི་ཨོཾ།) */
+        .gem.power-rainbow {
+            background:
+                radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.15) 32%, transparent 60%),
+                conic-gradient(from 0deg, #ff3b6b, #ffbe0b, #10b981, #0ea5e9, #a855f7, #ff3b6b) !important;
+            border: 2.5px solid #ffffff !important;
+            box-shadow:
+                0 0 0 2.5px rgba(254, 240, 138, 0.9),
+                0 0 24px rgba(255, 255, 255, 0.95),
+                inset 0 0 14px rgba(255, 255, 255, 0.85) !important;
+            animation: omOrbGlow 2.2s ease-in-out infinite;
+        }
+        .gem.power-rainbow .gem-char {
+            font-size: clamp(1.1rem, 4vw, 1.55rem);
+            color: #ffffff;
+            text-shadow: 0 0 8px #000000, 0 0 14px #f59e0b, 0 2px 4px rgba(0, 0, 0, 0.95);
+        }
+
+        @keyframes omOrbGlow {
+            0%, 100% { transform: scale(1); filter: brightness(1); }
+            50% { transform: scale(1.07); filter: brightness(1.18); }
+        }
+
+        .gem.popping {
+            transform: scale(0.15);
+            opacity: 0;
+        }
+
+        /* Particle Burst */
+        .spark {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            border-radius: 999px;
+            pointer-events: none;
+            z-index: 20;
+            animation: sparkOut 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes sparkOut {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        /* Score Floating Toast */
+        .score-float {
+            position: absolute;
+            left: 50%;
+            top: 28%;
+            transform: translateX(-50%);
+            background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+            color: #1e1b4b;
+            font-weight: 800;
+            padding: 4px 14px;
+            border-radius: 999px;
+            border: 1.5px solid #ffffff;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+            pointer-events: none;
+            z-index: 25;
+            white-space: nowrap;
+            animation: floatFade 1s ease-out forwards;
+        }
+
+        @keyframes floatFade {
+            0% { opacity: 0; transform: translate(-50%, 8px) scale(0.88); }
+            20% { opacity: 1; transform: translate(-50%, 0) scale(1.04); }
+            100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Cute Traditional Tibetan Art Backdrop (གངས་རི། དགོན་སྡེ། མཆོད་རྟེན། དར་ལྕོག སྤྲིན་རིས། པདྨ།) -->
+    <div id="backdrop" aria-hidden="true">
+        <svg class="w-full h-full" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice">
+            <defs>
+                <radialGradient id="moonGlow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stop-color="#fef08a" stop-opacity="0.55"/>
+                    <stop offset="50%" stop-color="#fde047" stop-opacity="0.16"/>
+                    <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+                </radialGradient>
+                <linearGradient id="snowPeakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#334155" stop-opacity="0.7"/>
+                    <stop offset="100%" stop-color="#1e1b4b" stop-opacity="0.85"/>
+                </linearGradient>
+                <linearGradient id="hillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#2e1065" stop-opacity="0.75"/>
+                    <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+                </linearGradient>
+                <linearGradient id="goldOrnament" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#fef08a"/>
+                    <stop offset="50%" stop-color="#f59e0b"/>
+                    <stop offset="100%" stop-color="#b45309"/>
+                </linearGradient>
+            </defs>
+
+            <!-- Soft Golden Full Moon & Halo -->
+            <circle cx="960" cy="145" r="130" fill="url(#moonGlow)"/>
+            <circle cx="960" cy="145" r="42" fill="#fef9c3" opacity="0.45"/>
+
+            <!-- Twinkling Stars -->
+            <g fill="#fef08a" opacity="0.65">
+                <circle cx="180" cy="130" r="2.5"/>
+                <circle cx="340" cy="95" r="2"/>
+                <circle cx="520" cy="140" r="3"/>
+                <circle cx="710" cy="105" r="2.2"/>
+                <circle cx="1080" cy="210" r="2.5"/>
+                <circle cx="120" cy="230" r="2"/>
+            </g>
+
+            <!-- Traditional Auspicious Tibetan Swirl Clouds (བཀྲ་ཤིས་སྤྲིན་རིས།) -->
+            <g class="tibetan-cloud" opacity="0.32" stroke="#fde047" stroke-width="2.5" fill="none" stroke-linecap="round">
+                <path d="M160,185 C160,165 190,165 195,182 C205,162 240,162 245,185 C265,185 268,210 245,212 L155,212 C138,212 138,188 160,185 Z"/>
+                <path d="M182,196 C188,190 198,192 196,200 C194,205 186,204 186,199"/>
+            </g>
+            <g class="tibetan-cloud-slow" opacity="0.28" stroke="#f472b6" stroke-width="2.5" fill="none" stroke-linecap="round">
+                <path d="M770,195 C770,175 800,175 805,192 C815,172 850,172 855,195 C875,195 878,220 855,222 L765,222 C748,222 748,198 770,195 Z"/>
+                <path d="M795,206 C801,200 811,202 809,210 C807,215 799,214 799,209"/>
+            </g>
+
+            <!-- Majestic Snow Mountains (གངས་རི།) -->
+            <polygon points="-40,620 240,300 490,520 760,255 1030,500 1240,340 1240,800 -40,800" fill="url(#snowPeakGrad)"/>
+            <!-- Snow Caps -->
+            <polygon points="240,300 182,374 222,366 240,392 264,364 300,375" fill="#f8fafc" opacity="0.48"/>
+            <polygon points="760,255 692,342 738,332 760,364 790,330 832,344" fill="#f8fafc" opacity="0.58"/>
+
+            <!-- Gentle Rolling Hills -->
+            <path d="M0,580 Q320,490 650,575 T1200,545 L1200,800 L0,800 Z" fill="url(#hillGrad)"/>
+
+            <!-- Cute Tibetan Monastery / Potala-style White & Red Palace on Left Hill (དགོན་སྡེ།) -->
+            <g transform="translate(115, 455)" opacity="0.72">
+                <!-- White Base Walls -->
+                <polygon points="10,75 22,28 118,28 130,75" fill="#f8fafc"/>
+                <!-- Red Upper Sanctum -->
+                <polygon points="34,28 40,6 100,6 106,28" fill="#be123c"/>
+                <!-- Golden Roofs -->
+                <path d="M28,6 Q70,-4 112,6" stroke="#facc15" stroke-width="3.5" fill="none"/>
+                <line x1="18" y1="28" x2="122" y2="28" stroke="#facc15" stroke-width="2.5"/>
+                <!-- Tiny Monastery Windows -->
+                <g fill="#1e1b4b">
+                    <rect x="34" y="40" width="7" height="10" rx="1"/>
+                    <rect x="52" y="40" width="7" height="10" rx="1"/>
+                    <rect x="70" y="40" width="7" height="10" rx="1"/>
+                    <rect x="88" y="40" width="7" height="10" rx="1"/>
+                    <rect x="104" y="40" width="7" height="10" rx="1"/>
+                </g>
+            </g>
+
+            <!-- Cute Tibetan Stupa / Chorten on Right Hill (མཆོད་རྟེན།) -->
+            <g transform="translate(1015, 445)" opacity="0.75">
+                <rect x="15" y="72" width="50" height="14" rx="2" fill="#f8fafc"/>
+                <rect x="22" y="58" width="36" height="14" rx="2" fill="#e2e8f0"/>
+                <!-- Dome (Bumper) -->
+                <path d="M23,58 C23,32 57,32 57,58 Z" fill="#f8fafc"/>
+                <!-- Golden Spire & Sun-Moon Crown -->
+                <polygon points="33,34 40,10 47,34" fill="#facc15"/>
+                <circle cx="40" cy="7" r="3" fill="#fef08a"/>
+            </g>
+
+            <!-- Top Left & Top Right Prayer Flags (དར་ལྕོག) -->
+            <g opacity="0.75">
+                <path d="M0,25 Q140,75 290,55" stroke="#fde047" stroke-width="1.8" fill="none"/>
+                <polygon points="24,33 52,41 38,72" fill="#38bdf8"/>
+                <polygon points="62,43 90,50 76,81" fill="#f8fafc"/>
+                <polygon points="100,51 128,56 115,87" fill="#fb7185"/>
+                <polygon points="138,57 166,60 154,91" fill="#4ade80"/>
+                <polygon points="176,61 204,62 193,93" fill="#facc15"/>
+                <polygon points="214,62 242,60 232,91" fill="#38bdf8"/>
+            </g>
+            <g opacity="0.75">
+                <path d="M1200,25 Q1060,75 910,55" stroke="#fde047" stroke-width="1.8" fill="none"/>
+                <polygon points="1176,33 1148,41 1162,72" fill="#facc15"/>
+                <polygon points="1138,43 1110,50 1124,81" fill="#4ade80"/>
+                <polygon points="1100,51 1072,56 1085,87" fill="#fb7185"/>
+                <polygon points="1062,57 1034,60 1046,91" fill="#f8fafc"/>
+                <polygon points="1024,61 996,62 1007,93" fill="#38bdf8"/>
+            </g>
+
+            <!-- Decorative Golden Endless Knot (དཔལ་བེའུ།) & Lotus Petals at Bottom Corners -->
+            <g transform="translate(75, 695) scale(0.9)" opacity="0.42" stroke="url(#goldOrnament)" stroke-width="3" fill="none">
+                <rect x="0" y="0" width="46" height="46" rx="6" transform="rotate(45 23 23)"/>
+                <rect x="8" y="8" width="30" height="30" rx="4" transform="rotate(45 23 23)"/>
+                <circle cx="23" cy="23" r="6"/>
+            </g>
+            <g transform="translate(1075, 695) scale(0.9)" opacity="0.42" stroke="url(#goldOrnament)" stroke-width="3" fill="none">
+                <rect x="0" y="0" width="46" height="46" rx="6" transform="rotate(45 23 23)"/>
+                <rect x="8" y="8" width="30" height="30" rx="4" transform="rotate(45 23 23)"/>
+                <circle cx="23" cy="23" r="6"/>
+            </g>
+
+            <!-- Blooming Pink & Gold Lotus Flowers along Bottom Edge (མེ་ཏོག་པདྨ།) -->
+            <g transform="translate(220, 745)" opacity="0.55">
+                <path d="M0,25 C-18,5 -12,-15 0,-25 C12,-15 18,5 0,25 Z" fill="#f472b6"/>
+                <path d="M-6,25 C-32,12 -34,-8 -20,-18 C-8,-10 -4,8 -6,25 Z" fill="#ec4899"/>
+                <path d="M6,25 C32,12 34,-8 20,-18 C8,-10 4,8 6,25 Z" fill="#ec4899"/>
+                <circle cx="0" cy="8" r="5" fill="#fde047"/>
+            </g>
+            <g transform="translate(980, 745)" opacity="0.55">
+                <path d="M0,25 C-18,5 -12,-15 0,-25 C12,-15 18,5 0,25 Z" fill="#f472b6"/>
+                <path d="M-6,25 C-32,12 -34,-8 -20,-18 C-8,-10 -4,8 -6,25 Z" fill="#ec4899"/>
+                <path d="M6,25 C32,12 34,-8 20,-18 C8,-10 4,8 6,25 Z" fill="#ec4899"/>
+                <circle cx="0" cy="8" r="5" fill="#fde047"/>
+            </g>
+        </svg>
+    </div>
+
+    <!-- Main Clean Game Shell -->
+    <main class="game-shell">
+        <!-- Title & Simple Controls -->
+        <header class="w-full flex items-center justify-between gap-2">
+            <button id="btn-info" class="icon-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer" title="ལམ་སྟོན།">
+                📖 ལམ་སྟོན།
+            </button>
+
+            <div class="text-center flex-1 px-1">
+                <h1 class="text-lg sm:text-xl font-extrabold text-yellow-300 tracking-wide leading-tight">
+                    གསལ་བྱེད་ནོར་བུ་མཉམ་སྒྲིག
+                </h1>
+                <p class="text-[11px] sm:text-xs font-bold text-amber-200/90 mt-0.5">
+                    རྩེད་ཆས་བཟོ་མཁན། བེ་རི་བ་ནོར་བུ།
+                </p>
+            </div>
+
+            <button id="btn-mute" class="icon-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm cursor-pointer" title="སྒྲ་གདངས།">
+                <span id="mute-icon">🔊</span>
+            </button>
+        </header>
+
+        <!-- Clean 2-Mode Toggle -->
+        <nav class="w-full grid grid-cols-2 gap-2">
+            <button id="mode-level" class="mode-btn active py-1.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                🏔️ རིམ་འཕར་རྩེད་མོ།
+            </button>
+            <button id="mode-relaxed" class="mode-btn py-1.5 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                🪷 ལྷོད་རྩེད།
+            </button>
+        </nav>
+
+        <!-- Clean 3-Stat HUD -->
+        <section class="w-full grid grid-cols-3 gap-2 bg-black/35 border border-white/10 rounded-2xl p-2.5 text-center">
+            <div>
+                <div id="hud-col1-label" class="text-[11px] text-slate-300">རིམ་པ།</div>
+                <div id="hud-col1-val" class="text-base sm:text-lg font-extrabold text-yellow-300">༡</div>
+            </div>
+            <div class="border-x border-white/10">
+                <div id="hud-col2-label" class="text-[11px] text-slate-300">གོམ་པ།</div>
+                <div id="hud-col2-val" class="text-base sm:text-lg font-extrabold text-emerald-300">༢༢</div>
+            </div>
+            <div>
+                <div id="hud-col3-label" class="text-[11px] text-slate-300">སྐར་གྲངས།</div>
+                <div id="hud-col3-val" class="text-base sm:text-lg font-extrabold text-sky-300">0 / 1000</div>
+                <div class="text-[10px] text-amber-300/80 mt-0.5">མཐོ་ཤོས།: <span id="hud-best-val">0</span></div>
+            </div>
+        </section>
+
+        <!-- 7x7 Game Board -->
+        <div id="board-container">
+            <div id="grid-cells"></div>
+            <div id="tiles-stage"></div>
+
+            <!-- Shuffle Notice -->
+            <div id="shuffle-notice" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/70 rounded-2xl">
+                <div class="bg-yellow-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-2xl shadow-lg text-sm sm:text-base">
+                    ནོར་བུ་དཀྲུག་བཞིན་པ...
+                </div>
+            </div>
+
+            <!-- Level Complete / Out of Moves Modal -->
+            <div id="modal-overlay" class="hidden absolute inset-0 z-30 flex items-center justify-center bg-slate-950/80 rounded-2xl p-4">
+                <div class="w-full max-w-[320px] bg-slate-900 border border-yellow-400/60 rounded-2xl p-5 text-center flex flex-col items-center gap-3 shadow-2xl">
+                    <div id="modal-emoji" class="text-4xl">🏆</div>
+                    <h2 id="modal-title" class="text-lg font-extrabold text-yellow-300">རིམ་པ་གྲུབ་སོང་།</h2>
+                    <p id="modal-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                        སྐར་གྲངས་ལེགས་པར་བླངས་སོང་།
+                    </p>
+                    <div class="w-full flex gap-2 pt-1">
+                        <button id="modal-primary-btn" class="flex-1 mode-btn active py-2 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                            རིམ་པ་རྗེས་མ།
+                        </button>
+                        <button id="modal-replay-btn" class="icon-btn py-2 px-3 rounded-xl text-xs sm:text-sm cursor-pointer">
+                            ཡང་བསྐྱར་རྩེད།
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clean Footer Actions -->
+        <footer class="w-full flex items-center justify-between gap-2 pt-0.5">
+            <div id="status-line" class="text-xs text-slate-300 truncate flex-1">
+                ཚོན་མདོག་མཐུན་པའི་གསལ་བྱེད་ ༣ སྒྲིགས།
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-hint" class="icon-btn px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                    💡 ལམ་སྟོན།
+                </button>
+                <button id="btn-restart" class="icon-btn px-3 py-1.5 rounded-xl text-xs cursor-pointer">
+                    ↻ བསྐྱར་འགོ།
+                </button>
+            </div>
+        </footer>
+
+        <!-- Creator Credit Bar -->
+        <div class="w-full text-center pt-1.5 border-t border-white/10 text-[11px] sm:text-xs font-bold text-amber-300/90">
+            རྩེད་ཆས་བཟོ་མཁན། བེ་རི་བ་ནོར་བུ།
+        </div>
+    </main>
+
+    <!-- Simple Info Modal -->
+    <div id="info-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+        <div class="w-full max-w-[440px] bg-slate-900 border border-yellow-400/50 rounded-2xl p-5 space-y-3 text-xs sm:text-sm text-slate-100 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+                <h2 class="text-base font-extrabold text-yellow-300">གསལ་བྱེད་ནོར་བུ་མཉམ་སྒྲིག་རྩེད་སྟངས།</h2>
+                <button id="btn-close-info" class="icon-btn px-2.5 py-1 rounded-lg text-xs cursor-pointer">✕</button>
+            </div>
+            <p class="leading-relaxed text-slate-200">
+                ནོར་བུ་གཉིས་རེག་པའམ་འཐེན་ནས་བརྗེ་སྤོར་བྱས་ཏེ། ཚོན་མདོག་མཐུན་པའི་གསལ་བྱེད་ <strong>༣</strong> སམ་དེ་ལས་མང་བ་མཉམ་སྒྲིག་བྱོས།
+            </p>
+            <ul class="space-y-1.5 text-slate-200">
+                <li><strong class="text-rose-300">🔴 དམར་པོ། (ཕོ་ཡིག་ལྔ།):</strong> ཀ ཅ ཏ པ ཙ</li>
+                <li><strong class="text-amber-300">🟡 སེར་པོ། (མ་ནིང་ལྔ།):</strong> ཁ ཆ ཐ ཕ ཚ</li>
+                <li><strong class="text-sky-300">🔵 སྔོན་པོ། (མོ་ཡིག་བརྒྱད།):</strong> ག ཇ ད བ ཛ ཝ ཞ ཟ</li>
+                <li><strong class="text-emerald-300">🟢 ལྗང་ཁུ། (ཤིན་ཏུ་མོ་བཞི།):</strong> ང ཉ ན མ</li>
+                <li><strong class="text-purple-300">🟣 སྨུག་པོ། (མོ་གཤམ་དང་མཚན་མེད།):</strong> འ ཡ ར ལ ཤ ས ཧ ཨ</li>
+            </ul>
+            <p class="text-xs text-amber-200/90 pt-1">
+                ✦ ཆ་ <strong>༤</strong> སྒྲིག་ན་འོད་ཟེར་མདའ་རྟགས་ཅན་གྱི་ <strong>ཕྲེང་གཙང་སེལ་ནོར་བུ</strong> དང་། ཆ་ <strong>༥</strong> སྒྲིག་ན་མཚོན་མདོག་གཅིག་པ་ཀུན་འཇོམས་ཀྱི་ <strong>«ཨོཾ»</strong> ཤེལ་རིལ་ཐོབ།
+            </p>
+            <div class="pt-2 border-t border-white/10 text-center text-xs font-bold text-yellow-300">
+                རྩེད་ཆས་བཟོ་མཁན། བེ་རི་བ་ནོར་བུ།
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+
+        // =========================================================================
+        // 1. PURE 30 TIBETAN CONSONANTS (གསལ་བྱེད་སུམ་ཅུ།) GROUPED BY 5 GRAMMATICAL GENDERS
+        // =========================================================================
+        const CATEGORIES = [
+            {
+                id: 0,
+                name: 'ཕོ།',
+                color: '#ff4d6d',
+                chars: ['ཀ', 'ཅ', 'ཏ', 'པ', 'ཙ']
+            },
+            {
+                id: 1,
+                name: 'མོ།',
+                color: '#38bdf8',
+                chars: ['ག', 'ཇ', 'ད', 'བ', 'ཛ', 'ཝ', 'ཞ', 'ཟ']
+            },
+            {
+                id: 2,
+                name: 'ཤིན་ཏུ་མོ།',
+                color: '#4ade80',
+                chars: ['ང', 'ཉ', 'ན', 'མ']
+            },
+            {
+                id: 3,
+                name: 'མ་ནིང་།',
+                color: '#fde047',
+                chars: ['ཁ', 'ཆ', 'ཐ', 'ཕ', 'ཚ']
+            },
+            {
+                id: 4,
+                name: 'མོ་གཤམ་དང་མཚན་མེད།',
+                color: '#d8b4fe',
+                chars: ['འ', 'ཡ', 'ར', 'ལ', 'ཤ', 'ས', 'ཧ', 'ཨ']
+            }
+        ];
+
+        // Dynamic Endless Level Generator (རིམ་པ་ ༡ ནས་མཐའ་མེད་དུ་འཕར་བའི་བྱེད་ལས།)
+        function getLevelConfig(lvl) {
+            const levelNum = Math.max(1, lvl);
+            const moves = Math.max(18, 23 - Math.floor((levelNum - 1) / 3));
+            const target = 800 + (levelNum - 1) * 600;
+            return { level: levelNum, moves, target };
+        }
+
+        const SIZE = 7;
+
+        // =========================================================================
+        // 2. GENTLE TIBETAN CHIME / SINGING BOWL AUDIO
+        // =========================================================================
+        const ChimeAudio = (() => {
+            let ctx = null;
+            let muted = false;
+
+            function getCtx() {
+                if (muted) return null;
+                try {
+                    if (!ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) ctx = new AudioCtx();
+                    }
+                    if (ctx && ctx.state === 'suspended') ctx.resume();
+                    return ctx;
+                } catch (_) {
+                    return null;
+                }
+            }
+
+            function playBowl(freq, duration = 0.35, gainVal = 0.09, delay = 0) {
+                const c = getCtx();
+                if (!c) return;
+                const t = c.currentTime + delay;
+                const osc = c.createOscillator();
+                const overtone = c.createOscillator();
+                const gain = c.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, t);
+
+                overtone.type = 'sine';
+                overtone.frequency.setValueAtTime(freq * 2.0, t);
+
+                gain.gain.setValueAtTime(0.0001, t);
+                gain.gain.exponentialRampToValueAtTime(gainVal, t + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+                const overGain = c.createGain();
+                overGain.gain.setValueAtTime(gainVal * 0.22, t);
+                overGain.gain.exponentialRampToValueAtTime(0.0001, t + duration * 0.6);
+
+                osc.connect(gain);
+                overtone.connect(overGain);
+                overGain.connect(gain);
+                gain.connect(c.destination);
+
+                osc.start(t);
+                overtone.start(t);
+                osc.stop(t + duration + 0.03);
+                overtone.stop(t + duration + 0.03);
+            }
+
+            return {
+                tap() { playBowl(528, 0.16, 0.07); },
+                swap() { playBowl(440, 0.18, 0.07); },
+                invalid() { playBowl(240, 0.22, 0.06); },
+                match(combo = 1) {
+                    const pentatonic = [528, 594, 660, 792, 880, 1056];
+                    const base = pentatonic[Math.min(combo - 1, pentatonic.length - 1)];
+                    playBowl(base, 0.42, 0.09, 0);
+                    playBowl(base * 1.25, 0.48, 0.07, 0.07);
+                },
+                win() {
+                    [528, 660, 792, 1056].forEach((f, i) => playBowl(f, 0.55, 0.09, i * 0.11));
+                },
+                toggleMute() {
+                    muted = !muted;
+                    return muted;
+                }
+            };
+        })();
+
+        // =========================================================================
+        // 3. STATE & DOM ELEMENTS
+        // =========================================================================
+        let mode = 'level'; // 'level' | 'relaxed'
+        let currentLevel = 1;
+        let moves = 23;
+        let score = 0;
+        let bestScore = Number(localStorage.getItem('tibetan_consonant_best') || 0);
+        let matchesMade = 0;
+        let busy = false;
+        let selected = null;
+        let dragStart = null;
+        let board = [];
+        let nextId = 1;
+        let hintTimeout = null;
+
+        const gridCellsEl = document.getElementById('grid-cells');
+        const tilesStageEl = document.getElementById('tiles-stage');
+        const boardContainerEl = document.getElementById('board-container');
+        const shuffleNoticeEl = document.getElementById('shuffle-notice');
+        const modalOverlayEl = document.getElementById('modal-overlay');
+        const statusLineEl = document.getElementById('status-line');
+
+        const TIBETAN_DIGITS = ['༠', '༡', '༢', '༣', '༤', '༥', '༦', '༧', '༨', '༩'];
+
+        function tibetanNum(num) {
+            return String(num).replace(/\d/g, d => TIBETAN_DIGITS[Number(d)]);
+        }
+
+        function wait(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function buildEmptyGrid() {
+            gridCellsEl.innerHTML = '';
+            for (let i = 0; i < SIZE * SIZE; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'cell-slot';
+                gridCellsEl.appendChild(slot);
+            }
+        }
+
+        function saveBestScore() {
+            if (score > bestScore) {
+                bestScore = score;
+                try {
+                    localStorage.setItem('tibetan_consonant_best', String(bestScore));
+                } catch (_) {}
+            }
+        }
+
+        function cellCoords(row, col) {
+            return {
+                left: `calc(${col} * ((100% + 6px) / ${SIZE}))`,
+                top: `calc(${row} * ((100% + 6px) / ${SIZE}))`
+            };
+        }
+
+        function randomCharForType(type) {
+            const list = CATEGORIES[type].chars;
+            return list[Math.floor(Math.random() * list.length)];
+        }
+
+        function decorateSpecialGem(el, power) {
+            el.querySelectorAll('.line-badge, .line-beam').forEach(node => node.remove());
+            if (power === 'line') {
+                const beam = document.createElement('span');
+                beam.className = 'line-beam';
+                const badge = document.createElement('span');
+                badge.className = 'line-badge';
+                badge.innerHTML = '<span>◀</span><span>▶</span>';
+                el.appendChild(beam);
+                el.appendChild(badge);
+            }
+        }
+
+        function makeGem(row, col, type = null, power = null) {
+            const t = (typeof type === 'number') ? type : Math.floor(Math.random() * CATEGORIES.length);
+            const char = power === 'rainbow' ? 'ཨོཾ' : randomCharForType(t);
+
+            const el = document.createElement('div');
+            el.className = `gem gem-type-${t}`;
+            if (power === 'line') el.classList.add('power-line');
+            if (power === 'rainbow') el.classList.add('power-rainbow');
+
+            decorateSpecialGem(el, power);
+
+            const span = document.createElement('span');
+            span.className = 'gem-char';
+            span.textContent = char;
+            el.appendChild(span);
+
+            const pos = cellCoords(row, col);
+            el.style.left = pos.left;
+            el.style.top = pos.top;
+
+            const gemObj = { id: nextId++, row, col, type: t, char, power, el };
+            el.addEventListener('pointerdown', (e) => onGemPointerDown(e, gemObj));
+            tilesStageEl.appendChild(el);
+            return gemObj;
+        }
+
+        function updateGemElement(gem, dropFromTop = false) {
+            if (!gem || !gem.el) return;
+            const pos = cellCoords(gem.row, gem.col);
+
+            if (dropFromTop) {
+                gem.el.style.transition = 'none';
+                gem.el.style.left = pos.left;
+                gem.el.style.top = `calc(-1 * ((100% + 6px) / ${SIZE}))`;
+                void gem.el.offsetWidth;
+                gem.el.style.transition = '';
+            }
+
+            gem.el.style.left = pos.left;
+            gem.el.style.top = pos.top;
+            gem.el.className = `gem gem-type-${gem.type}`;
+            if (gem.power === 'line') gem.el.classList.add('power-line');
+            if (gem.power === 'rainbow') gem.el.classList.add('power-rainbow');
+            if (selected && selected.id === gem.id) gem.el.classList.add('selected');
+
+            decorateSpecialGem(gem.el, gem.power);
+
+            const span = gem.el.querySelector('.gem-char');
+            if (span) span.textContent = gem.power === 'rainbow' ? 'ཨོཾ' : gem.char;
+        }
+
+        function initBoard() {
+            clearHint();
+            selected = null;
+            tilesStageEl.innerHTML = '';
+            board = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    let type = Math.floor(Math.random() * CATEGORIES.length);
+                    let tries = 0;
+                    while (createsMatchAt(r, c, type) && tries < 20) {
+                        type = (type + 1) % CATEGORIES.length;
+                        tries++;
+                    }
+                    board[r][c] = makeGem(r, c, type);
+                }
+            }
+
+            if (!findValidMove()) {
+                shuffleBoard(false);
+            }
+        }
+
+        function createsMatchAt(r, c, type) {
+            if (c >= 2 && board[r][c - 1]?.type === type && board[r][c - 2]?.type === type) return true;
+            if (r >= 2 && board[r - 1][c]?.type === type && board[r - 2][c]?.type === type) return true;
+            return false;
+        }
+
+        // =========================================================================
+        // 5. POINTER CLICK & SWIPE CONTROLS
+        // =========================================================================
+        function onGemPointerDown(e, gem) {
+            if (busy || !gem || board[gem.row]?.[gem.col] !== gem) return;
+            e.preventDefault();
+            clearHint();
+
+            dragStart = { x: e.clientX, y: e.clientY, gem, triggered: false };
+
+            if (!selected) {
+                selected = gem;
+                gem.el.classList.add('selected');
+                ChimeAudio.tap();
+                statusLineEl.textContent = `${CATEGORIES[gem.type].name} — ${gem.char}`;
+            } else if (selected.id === gem.id) {
+                selected.el.classList.remove('selected');
+                selected = null;
+                statusLineEl.textContent = 'ཚོན་མདོག་མཐུན་པའི་གསལ་བྱེད་ ༣ སྒྲིགས།';
+            } else if (isNeighbor(selected, gem)) {
+                const first = selected;
+                first.el.classList.remove('selected');
+                selected = null;
+                dragStart = null;
+                trySwap(first, gem);
+            } else {
+                selected.el.classList.remove('selected');
+                selected = gem;
+                gem.el.classList.add('selected');
+                ChimeAudio.tap();
+                statusLineEl.textContent = `${CATEGORIES[gem.type].name} — ${gem.char}`;
+            }
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            if (!dragStart || dragStart.triggered || busy) return;
+            const dx = e.clientX - dragStart.x;
+            const dy = e.clientY - dragStart.y;
+            if (Math.hypot(dx, dy) < 22) return;
+
+            dragStart.triggered = true;
+            let nr = dragStart.gem.row;
+            let nc = dragStart.gem.col;
+
+            if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+            else nr += dy > 0 ? 1 : -1;
+
+            if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE) {
+                const target = board[nr][nc];
+                if (target) {
+                    if (selected) {
+                        selected.el.classList.remove('selected');
+                        selected = null;
+                    }
+                    const origin = dragStart.gem;
+                    dragStart = null;
+                    trySwap(origin, target);
+                }
+            }
+        });
+
+        window.addEventListener('pointerup', () => {
+            dragStart = null;
+        });
+
+        function isNeighbor(a, b) {
+            return (Math.abs(a.row - b.row) + Math.abs(a.col - b.col)) === 1;
+        }
+
+        // =========================================================================
+        // 6. MATCHING, SPECIAL GEMS & CASCADING GRAVITY
+        // =========================================================================
+        async function trySwap(a, b) {
+            if (busy) return;
+            busy = true;
+            ChimeAudio.swap();
+
+            swapInArray(a, b);
+            updateGemElement(a);
+            updateGemElement(b);
+            await wait(230);
+
+            // Rainbow 'ༀ' Gem Activation
+            if (a.power === 'rainbow' || b.power === 'rainbow') {
+                const rainbow = a.power === 'rainbow' ? a : b;
+                const partner = rainbow === a ? b : a;
+                spendMove();
+                await triggerRainbow(rainbow, partner);
+                await cascadeMatches(2);
+                checkEndOfTurn();
+                return;
+            }
+
+            const matches = findAllMatches();
+            if (matches.length === 0) {
+                ChimeAudio.invalid();
+                swapInArray(a, b);
+                updateGemElement(a);
+                updateGemElement(b);
+                await wait(210);
+                busy = false;
+                return;
+            }
+
+            spendMove();
+            await clearMatchGroups(matches, 1, a, b);
+            await cascadeMatches(2);
+            checkEndOfTurn();
+        }
+
+        function swapInArray(a, b) {
+            const r1 = a.row, c1 = a.col;
+            const r2 = b.row, c2 = b.col;
+            board[r1][c1] = b;
+            board[r2][c2] = a;
+            a.row = r2;
+            a.col = c2;
+            b.row = r1;
+            b.col = c1;
+        }
+
+        function findAllMatches() {
+            const groups = [];
+
+            // Horizontal
+            for (let r = 0; r < SIZE; r++) {
+                let c = 0;
+                while (c < SIZE) {
+                    const start = board[r][c];
+                    if (!start || start.power === 'rainbow') { c++; continue; }
+                    let end = c + 1;
+                    while (end < SIZE && board[r][end] && board[r][end].power !== 'rainbow' && board[r][end].type === start.type) {
+                        end++;
+                    }
+                    if (end - c >= 3) {
+                        const cells = [];
+                        for (let k = c; k < end; k++) cells.push(board[r][k]);
+                        groups.push(cells);
+                    }
+                    c = end;
+                }
+            }
+
+            // Vertical
+            for (let c = 0; c < SIZE; c++) {
+                let r = 0;
+                while (r < SIZE) {
+                    const start = board[r][c];
+                    if (!start || start.power === 'rainbow') { r++; continue; }
+                    let end = r + 1;
+                    while (end < SIZE && board[end][c] && board[end][c].power !== 'rainbow' && board[end][c].type === start.type) {
+                        end++;
+                    }
+                    if (end - r >= 3) {
+                        const cells = [];
+                        for (let k = r; k < end; k++) cells.push(board[k][c]);
+                        groups.push(cells);
+                    }
+                    r = end;
+                }
+            }
+
+            return groups;
+        }
+
+        async function clearMatchGroups(groups, combo, swappedA = null, swappedB = null) {
+            const toRemove = new Set();
+            const spawns = [];
+
+            for (const grp of groups) {
+                grp.forEach(g => toRemove.add(g));
+
+                let anchor = grp[Math.floor(grp.length / 2)];
+                if (swappedA && grp.includes(swappedA)) anchor = swappedA;
+                else if (swappedB && grp.includes(swappedB)) anchor = swappedB;
+
+                if (grp.length >= 5) {
+                    spawns.push({ row: anchor.row, col: anchor.col, type: anchor.type, power: 'rainbow' });
+                } else if (grp.length === 4) {
+                    spawns.push({ row: anchor.row, col: anchor.col, type: anchor.type, power: 'line' });
+                }
+            }
+
+            // Expand glowing line-clear gems
+            const expanded = new Set(toRemove);
+            toRemove.forEach(g => {
+                if (g.power === 'line') {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (board[g.row][c]) expanded.add(board[g.row][c]);
+                    }
+                }
+            });
+
+            const gained = expanded.size * 100 * combo + spawns.length * 200;
+            score += gained;
+            saveBestScore();
+            matchesMade += groups.length;
+            updateHUD();
+            ChimeAudio.match(combo);
+
+            const catName = CATEGORIES[groups[0][0].type].name;
+            statusLineEl.textContent = `${catName} མཉམ་སྒྲིག་གྲུབ། (+${gained})`;
+            showScoreFloat(`+${gained}`);
+
+            await removeGems(Array.from(expanded));
+            await applyGravity(spawns);
+        }
+
+        async function triggerRainbow(rainbow, partner) {
+            const targetType = partner && partner.power !== 'rainbow'
+                ? partner.type
+                : Math.floor(Math.random() * CATEGORIES.length);
+
+            const toRemove = new Set([rainbow]);
+            if (partner) toRemove.add(partner);
+
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c]?.type === targetType) {
+                        toRemove.add(board[r][c]);
+                    }
+                }
+            }
+
+            const gained = toRemove.size * 150;
+            score += gained;
+            saveBestScore();
+            matchesMade++;
+            updateHUD();
+            ChimeAudio.win();
+
+            statusLineEl.textContent = `ཨོཾ ནོར་བུས་མཚོན་མདོག་གཅིག་པ་ཡོངས་རྫོགས་གཙང་སེལ་བྱས།`;
+            showScoreFloat(`ཨོཾ +${gained}`);
+
+            await removeGems(Array.from(toRemove));
+            await applyGravity([]);
+        }
+
+        async function cascadeMatches(startCombo) {
+            let combo = startCombo;
+            while (true) {
+                const nextMatches = findAllMatches();
+                if (nextMatches.length === 0) break;
+                await clearMatchGroups(nextMatches, combo);
+                combo++;
+            }
+        }
+
+        async function removeGems(list) {
+            for (const g of list) {
+                if (!g) continue;
+                spawnSparks(g.row, g.col, CATEGORIES[g.type].color);
+                g.el.classList.add('popping');
+                if (board[g.row]?.[g.col] === g) {
+                    board[g.row][g.col] = null;
+                }
+            }
+            await wait(190);
+            for (const g of list) {
+                if (g?.el?.parentNode) g.el.parentNode.removeChild(g.el);
+            }
+        }
+
+        async function applyGravity(spawns = []) {
+            for (const s of spawns) {
+                if (!board[s.row][s.col]) {
+                    board[s.row][s.col] = makeGem(s.row, s.col, s.type, s.power);
+                }
+            }
+
+            for (let c = 0; c < SIZE; c++) {
+                let writeRow = SIZE - 1;
+                for (let r = SIZE - 1; r >= 0; r--) {
+                    const g = board[r][c];
+                    if (g) {
+                        if (r !== writeRow) {
+                            board[writeRow][c] = g;
+                            board[r][c] = null;
+                            g.row = writeRow;
+                            g.col = c;
+                            updateGemElement(g);
+                        }
+                        writeRow--;
+                    }
+                }
+                for (let r = writeRow; r >= 0; r--) {
+                    const fresh = makeGem(r, c);
+                    board[r][c] = fresh;
+                    updateGemElement(fresh, true);
+                }
+            }
+
+            await wait(270);
+        }
+
+        // =========================================================================
+        // 7. DEADLOCK DETECTION, SHUFFLE & HINT
+        // =========================================================================
+        function findValidMove() {
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const a = board[r][c];
+                    if (!a) continue;
+                    const right = c + 1 < SIZE ? board[r][c + 1] : null;
+                    const down = r + 1 < SIZE ? board[r + 1][c] : null;
+
+                    for (const b of [right, down]) {
+                        if (!b) continue;
+                        if (a.power === 'rainbow' || b.power === 'rainbow') return [a, b];
+                        swapInArray(a, b);
+                        const ok = findAllMatches().length > 0;
+                        swapInArray(a, b);
+                        if (ok) return [a, b];
+                    }
+                }
+            }
+            return null;
+        }
+
+        function shuffleBoard(showToast = true) {
+            const all = [];
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    if (board[r][c]) all.push(board[r][c]);
+                }
+            }
+
+            for (let i = all.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [all[i], all[j]] = [all[j], all[i]];
+            }
+
+            let idx = 0;
+            for (let r = 0; r < SIZE; r++) {
+                for (let c = 0; c < SIZE; c++) {
+                    const g = all[idx++];
+                    board[r][c] = g;
+                    g.row = r;
+                    g.col = c;
+                    updateGemElement(g);
+                }
+            }
+
+            if (showToast) {
+                shuffleNoticeEl.classList.remove('hidden');
+                setTimeout(() => shuffleNoticeEl.classList.add('hidden'), 800);
+            }
+        }
+
+        function clearHint() {
+            if (hintTimeout) {
+                clearTimeout(hintTimeout);
+                hintTimeout = null;
+            }
+            document.querySelectorAll('.gem.hint').forEach(el => el.classList.remove('hint'));
+        }
+
+        function showHint() {
+            if (busy) return;
+            clearHint();
+            const pair = findValidMove();
+            if (!pair) {
+                shuffleBoard(true);
+                return;
+            }
+            pair[0].el.classList.add('hint');
+            pair[1].el.classList.add('hint');
+            ChimeAudio.tap();
+            statusLineEl.textContent = `ལམ་སྟོན།: ${pair[0].char} དང་ ${pair[1].char} བརྗེ་སྤོར་གནང་།`;
+            hintTimeout = setTimeout(clearHint, 2200);
+        }
+
+        // =========================================================================
+        // 8. VISUAL EFFECTS & HUD
+        // =========================================================================
+        function spawnSparks(row, col, color) {
+            const rect = tilesStageEl.getBoundingClientRect();
+            const cw = rect.width / SIZE;
+            const ch = rect.height / SIZE;
+            const cx = (col + 0.5) * cw;
+            const cy = (row + 0.5) * ch;
+
+            for (let i = 0; i < 7; i++) {
+                const s = document.createElement('span');
+                s.className = 'spark';
+                s.style.background = color;
+                s.style.left = `${cx}px`;
+                s.style.top = `${cy}px`;
+                const angle = (Math.PI * 2 * i) / 7;
+                const dist = 24 + Math.random() * 20;
+                s.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                s.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+                tilesStageEl.appendChild(s);
+                setTimeout(() => s.remove(), 500);
+            }
+        }
+
+        function showScoreFloat(text) {
+            const el = document.createElement('div');
+            el.className = 'score-float text-xs sm:text-sm';
+            el.textContent = text;
+            boardContainerEl.appendChild(el);
+            setTimeout(() => el.remove(), 1020);
+        }
+
+        function spendMove() {
+            if (mode === 'level') {
+                moves = Math.max(0, moves - 1);
+                updateHUD();
+            }
+        }
+
+        function updateHUD() {
+            const c1Label = document.getElementById('hud-col1-label');
+            const c1Val = document.getElementById('hud-col1-val');
+            const c2Label = document.getElementById('hud-col2-label');
+            const c2Val = document.getElementById('hud-col2-val');
+            const c3Label = document.getElementById('hud-col3-label');
+            const c3Val = document.getElementById('hud-col3-val');
+            const bestVal = document.getElementById('hud-best-val');
+
+            if (bestVal) bestVal.textContent = String(bestScore);
+
+            if (mode === 'level') {
+                const cfg = getLevelConfig(currentLevel);
+                c1Label.textContent = 'རིམ་པ།';
+                c1Val.textContent = tibetanNum(cfg.level);
+                c2Label.textContent = 'གོམ་པ།';
+                c2Val.textContent = tibetanNum(moves);
+                c3Label.textContent = 'སྐར་གྲངས།';
+                c3Val.textContent = `${score} / ${cfg.target}`;
+            } else {
+                c1Label.textContent = 'རྣམ་པ།';
+                c1Val.textContent = 'ལྷོད་རྩེད།';
+                c2Label.textContent = 'བསྒྲིགས་གྲངས།';
+                c2Val.textContent = tibetanNum(matchesMade);
+                c3Label.textContent = 'སྐར་གྲངས།';
+                c3Val.textContent = String(score);
+            }
+        }
+
+        function checkEndOfTurn() {
+            if (!findValidMove()) {
+                shuffleBoard(true);
+            }
+
+            if (mode === 'level') {
+                const cfg = getLevelConfig(currentLevel);
+                if (score >= cfg.target) {
+                    ChimeAudio.win();
+                    openModal({
+                        emoji: '🏆',
+                        title: `རིམ་པ་ ${tibetanNum(cfg.level)} གྲུབ་སོང་།`,
+                        text: `གསལ་བྱེད་ནོར་བུ་ལེགས་པར་བསྒྲིགས་ནས་དམིགས་ཚད་ལོངས་སོང་། རིམ་པ་ ${tibetanNum(cfg.level + 1)} ལ་མུ་མཐུད་ནས་འགྲོ།`,
+                        primaryLabel: `རིམ་པ་ ${tibetanNum(cfg.level + 1)} པ། ➔`,
+                        onPrimary: () => {
+                            modalOverlayEl.classList.add('hidden');
+                            currentLevel += 1;
+                            startGame();
+                        }
+                    });
+                    return;
+                }
+                if (moves <= 0) {
+                    openModal({
+                        emoji: '🏔️',
+                        title: 'གོམ་པ་རྫོགས་སོང་།',
+                        text: `དམིགས་ཚད་ ${cfg.target} ལོངས་མ་སོང་། ཡང་བསྐྱར་ཚོད་ལྟ་གནང་།`,
+                        primaryLabel: 'བསྐྱར་རྩེད།',
+                        onPrimary: () => {
+                            modalOverlayEl.classList.add('hidden');
+                            startGame();
+                        }
+                    });
+                    return;
+                }
+            }
+
+            busy = false;
+        }
+
+        function openModal({ emoji, title, text, primaryLabel, onPrimary }) {
+            document.getElementById('modal-emoji').textContent = emoji;
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-text').textContent = text;
+            const pBtn = document.getElementById('modal-primary-btn');
+            pBtn.textContent = primaryLabel;
+            pBtn.onclick = onPrimary;
+            modalOverlayEl.classList.remove('hidden');
+        }
+
+        // =========================================================================
+        // 9. INITIALIZATION & EVENTS
+        // =========================================================================
+        function startGame() {
+            modalOverlayEl.classList.add('hidden');
+            score = 0;
+            matchesMade = 0;
+            busy = false;
+            moves = getLevelConfig(currentLevel).moves;
+            statusLineEl.textContent = 'ཚོན་མདོག་མཐུན་པའི་གསལ་བྱེད་ ༣ སྒྲིགས།';
+            updateHUD();
+            initBoard();
+        }
+
+        function setupEvents() {
+            const levelBtn = document.getElementById('mode-level');
+            const relaxedBtn = document.getElementById('mode-relaxed');
+
+            levelBtn.addEventListener('click', () => {
+                mode = 'level';
+                levelBtn.classList.add('active');
+                relaxedBtn.classList.remove('active');
+                startGame();
+            });
+
+            relaxedBtn.addEventListener('click', () => {
+                mode = 'relaxed';
+                relaxedBtn.classList.add('active');
+                levelBtn.classList.remove('active');
+                startGame();
+            });
+
+            document.getElementById('btn-hint').addEventListener('click', showHint);
+            document.getElementById('btn-restart').addEventListener('click', startGame);
+            document.getElementById('modal-replay-btn').addEventListener('click', () => {
+                modalOverlayEl.classList.add('hidden');
+                startGame();
+            });
+
+            const infoModal = document.getElementById('info-modal');
+            document.getElementById('btn-info').addEventListener('click', () => infoModal.classList.remove('hidden'));
+            document.getElementById('btn-close-info').addEventListener('click', () => infoModal.classList.add('hidden'));
+            infoModal.addEventListener('click', (e) => {
+                if (e.target === infoModal) infoModal.classList.add('hidden');
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', () => {
+                const isMuted = ChimeAudio.toggleMute();
+                document.getElementById('mute-icon').textContent = isMuted ? '🔇' : '🔊';
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            buildEmptyGrid();
+            setupEvents();
+            startGame();
+        });
+    </script>
+</body>
+</html>
